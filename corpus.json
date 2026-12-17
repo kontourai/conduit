@@ -113,6 +113,11 @@
       "source": "docs/reference.md#kiro-entrypoint"
     },
     {
+      "id": "ai-sdk-loop",
+      "title": "AI SDK tool-loop callbacks",
+      "source": "docs/reference.md#ai-sdk-entrypoint"
+    },
+    {
       "id": "conformance-api",
       "title": "Conformance report API",
       "source": "docs/reference.md#conformance-api"

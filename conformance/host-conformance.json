@@ -4,6 +4,173 @@
     {
       "evidenceScope": "adapter-contract",
       "installEvidence": "inert",
+      "adapterId": "ai-sdk",
+      "adapterVersion": "0.8.0",
+      "hostId": "unbound",
+      "hostVersion": "unbound",
+      "capabilities": {
+        "lifecycle": {
+          "session-start": "approximated",
+          "before-model": "native",
+          "before-tool": "approximated",
+          "after-tool": "approximated",
+          "stop": "native"
+        },
+        "influence": {
+          "session-start": {
+            "decision": "unavailable",
+            "contextInjection": "approximated"
+          },
+          "before-model": {
+            "decision": "unavailable",
+            "contextInjection": "native"
+          },
+          "before-tool": {
+            "decision": "approximated",
+            "contextInjection": "unavailable"
+          },
+          "after-tool": {
+            "decision": "unavailable",
+            "contextInjection": "unavailable"
+          },
+          "stop": {
+            "decision": "unavailable",
+            "contextInjection": "unavailable"
+          }
+        },
+        "install": {
+          "skill": "approximated",
+          "agent": "approximated",
+          "hook": "unavailable",
+          "prompt": "native",
+          "command": "unavailable",
+          "context": "native"
+        }
+      },
+      "limitations": [
+        "AI SDK 6 loop callbacks are supplied by the caller",
+        "after-tool is reported per step through onStepFinish",
+        "before-tool blocking wraps each tool execute",
+        "capability.influence.after-tool.contextInjection=unavailable",
+        "capability.influence.after-tool.decision=unavailable",
+        "capability.influence.before-model.decision=unavailable",
+        "capability.influence.before-tool.contextInjection=unavailable",
+        "capability.influence.before-tool.decision=approximated",
+        "capability.influence.session-start.contextInjection=approximated",
+        "capability.influence.session-start.decision=unavailable",
+        "capability.influence.stop.contextInjection=unavailable",
+        "capability.influence.stop.decision=unavailable",
+        "capability.install.agent=approximated",
+        "capability.install.command=unavailable",
+        "capability.install.hook=unavailable",
+        "capability.install.skill=approximated",
+        "capability.lifecycle.after-tool=approximated",
+        "capability.lifecycle.before-tool=approximated",
+        "capability.lifecycle.session-start=approximated",
+        "framework objects and hook registration are supplied by the caller",
+        "host extension surfaces are not exercised by this reference row",
+        "probe.install-io=not-exercised",
+        "provider-executed tools and tools without execute are not intercepted",
+        "session-start is the first prepareStep of one loop run"
+      ],
+      "results": [
+        {
+          "check": "capability-completeness",
+          "status": "pass"
+        },
+        {
+          "check": "context-after-tool",
+          "status": "pass"
+        },
+        {
+          "check": "context-before-model",
+          "status": "pass"
+        },
+        {
+          "check": "context-before-tool",
+          "status": "pass"
+        },
+        {
+          "check": "context-session-start",
+          "status": "pass"
+        },
+        {
+          "check": "context-stop",
+          "status": "pass"
+        },
+        {
+          "check": "decision-after-tool",
+          "status": "pass"
+        },
+        {
+          "check": "decision-before-model",
+          "status": "pass"
+        },
+        {
+          "check": "decision-before-tool",
+          "status": "pass"
+        },
+        {
+          "check": "decision-context-after-tool",
+          "status": "pass"
+        },
+        {
+          "check": "decision-context-before-model",
+          "status": "pass"
+        },
+        {
+          "check": "decision-context-before-tool",
+          "status": "pass"
+        },
+        {
+          "check": "decision-context-session-start",
+          "status": "pass"
+        },
+        {
+          "check": "decision-context-stop",
+          "status": "pass"
+        },
+        {
+          "check": "decision-session-start",
+          "status": "pass"
+        },
+        {
+          "check": "decision-stop",
+          "status": "pass"
+        },
+        {
+          "check": "install-fidelity",
+          "status": "pass"
+        },
+        {
+          "check": "lifecycle-after-tool",
+          "status": "pass"
+        },
+        {
+          "check": "lifecycle-before-model",
+          "status": "pass"
+        },
+        {
+          "check": "lifecycle-before-tool",
+          "status": "pass"
+        },
+        {
+          "check": "lifecycle-session-start",
+          "status": "pass"
+        },
+        {
+          "check": "lifecycle-stop",
+          "status": "pass"
+        },
+        {
+          "check": "secret-free-install-receipt",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "evidenceScope": "adapter-contract",
+      "installEvidence": "inert",
       "adapterId": "claude-code",
       "adapterVersion": "0.8.0",
       "hostId": "unbound",

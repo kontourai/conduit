@@ -5,7 +5,7 @@ import { basename, join, relative } from "node:path";
 import { describe, it } from "node:test";
 import {
   type AgentHostAdapter, type ManifestHarnessOptions, type PortableAsset,
-  bindAdapterLifecycle, claudeCodeCapabilities, codexCapabilities, createClaudeCodeAdapter, createCodexAdapter,
+  aiSdkCapabilities, bindAdapterLifecycle, claudeCodeCapabilities, createAiSdkAdapter, codexCapabilities, createClaudeCodeAdapter, createCodexAdapter,
   createConformanceReport, createInProcessHostAdapter, createManifestHarnessAdapter,
   deriveConformanceLimitations,
   normalizeCapabilities, parseConformanceReport,
@@ -46,7 +46,7 @@ describe("Conduit host conformance", () => {
     const write = () => {};
     const applyOutcome = async (_event: unknown, outcome: { decision: "allow" | "deny" | "observe"; reason?: string; modelContext?: string }) => outcome;
     const installAsset = () => {};
-    const adapters = [createClaudeCodeAdapter({ resolveTarget, write }), createCodexAdapter({ resolveTarget, write }), createOpenCodeAdapter({ resolveTarget, write }), createStrandsAdapter({ applyOutcome, installAsset }), createVoltAgentAdapter({ applyOutcome, installAsset })];
+    const adapters = [createClaudeCodeAdapter({ resolveTarget, write }), createCodexAdapter({ resolveTarget, write }), createOpenCodeAdapter({ resolveTarget, write }), createStrandsAdapter({ applyOutcome, installAsset }), createVoltAgentAdapter({ applyOutcome, installAsset }), createAiSdkAdapter({ applyOutcome, installAsset })];
     for (const adapter of adapters) assert.ok((await probeHostConformance(adapter)).every(result => result.status === "pass"), adapter.id);
     assert.equal(claudeCodeCapabilities.blocking, "native");
     assert.deepEqual(normalizeCapabilities(claudeCodeCapabilities).influence["before-tool"], {
@@ -63,6 +63,8 @@ describe("Conduit host conformance", () => {
     assert.equal(openCodeCapabilities.lifecycle.stop, "approximated");
     assert.equal(strandsCapabilities.install.skill, "approximated");
     assert.equal(voltAgentCapabilities.install.agent, "native");
+    assert.equal(aiSdkCapabilities.lifecycle["before-model"], "native");
+    assert.equal(aiSdkCapabilities.install.hook, "unavailable");
   });
   it("installs a caller-bound Codex hook and preserves pre-tool deny and guidance fidelity", async () => {
     const writes = new Map<string, string>();

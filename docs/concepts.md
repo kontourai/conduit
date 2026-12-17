@@ -47,7 +47,8 @@ There are two adapter shapes:
   configured through files, such as Claude Code, Codex, OpenCode, Pi, and Kiro.
   The caller supplies `resolveTarget` and `write`.
 - **In-process host adapters** (`createInProcessHostAdapter`) are for SDKs and
-  frameworks with programmatic hooks, such as Strands and VoltAgent. The caller
+  frameworks with programmatic hooks, such as Strands, VoltAgent, and the
+  Vercel AI SDK. The caller
   supplies `applyOutcome` and, optionally, `installAsset`.
 
 A named adapter such as `createCodexAdapter` is a capability profile plus the

@@ -775,6 +775,37 @@ export const voltAgentCapabilities: HostCapabilities = Object.freeze({
   install: install({ hook: "native", prompt: "native", context: "native", skill: "approximated", agent: "native", command: "approximated" }),
 });
 
+/**
+ * Vercel AI SDK 6 tool-loop fidelity (`generateText`, `streamText`, and
+ * `ToolLoopAgent`). The AI SDK has no session or hook registry, so several
+ * phases are projected through neighboring loop callbacks; the optional
+ * `@kontourai/conduit/ai-sdk` entrypoint supplies those callbacks.
+ */
+export const aiSdkCapabilities: HostCapabilities = Object.freeze({
+  // session-start: no session concept; the first `prepareStep` of one loop run.
+  // before-model: `prepareStep` runs before every model call.
+  // before-tool: no veto hook; a wrapper around each tool's `execute`.
+  // after-tool: `onStepFinish` reports tool results once per step, not per call.
+  // stop: `onFinish` runs once when the loop completes.
+  lifecycle: lifecycle("approximated", "native", "approximated", "approximated", "native"),
+  influence: influence({
+    // Session context is carried in the per-step `system` override for the run.
+    "session-start": { contextInjection: "approximated" },
+    // `prepareStep` may return a `system` override for the step.
+    "before-model": { contextInjection: "native" },
+    // The wrapper refuses to run `execute` and raises a reason-bearing tool error.
+    // Provider-executed tools and tools without `execute` are not intercepted.
+    "before-tool": { decision: "approximated" },
+  }),
+  contextInjection: "native",
+  blocking: "approximated",
+  install: install({ prompt: "native", context: "native", skill: "approximated", agent: "approximated" }),
+});
+
+/** Bridge to the Vercel AI SDK tool loop. The application binds actual framework objects and versions. */
+export const createAiSdkAdapter = (bridge: FrameworkBridge): AgentHostAdapter =>
+  createInProcessHostAdapter({ id: "ai-sdk", capabilities: aiSdkCapabilities, ...bridge });
+
 /** Bridge to Strands hooks. The application binds actual framework objects and versions. */
 export const createStrandsAdapter = (bridge: FrameworkBridge): AgentHostAdapter =>
   createInProcessHostAdapter({ id: "strands", capabilities: strandsCapabilities, ...bridge });
