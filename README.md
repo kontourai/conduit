@@ -209,7 +209,7 @@ version 2 and rejects other versions with
 `UnsupportedConformanceSchemaVersionError` instead of silently reinterpreting
 evidence.
 
-Reference host versions name the verified extension seam (`public-hooks`,
-`public-config`, `public-plugin-api`, or `caller-bound`) rather than making an
-unverified package-version claim. Consumers can generate evidence with the
-exact host version they bind.
+The committed reference rows record host id and version `unbound` with
+`adapter-contract` evidence rather than making an unverified package-version
+claim; their limitations name what the caller must bind. Consumers can
+generate evidence with the exact host version they bind.
