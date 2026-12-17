@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import {
+  createAiSdkAdapter,
   createClaudeCodeAdapter,
   createCodexAdapter,
   createConformanceReport,
@@ -27,6 +28,7 @@ const inputs = [
   { adapter: createOpenCodeAdapter({ resolveTarget: target, write }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["host extension surfaces are not exercised by this reference row", "stop is derived from session lifecycle events"] },
   { adapter: createStrandsAdapter({ applyOutcome, installAsset }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["framework objects and hook registration are supplied by the caller", "host extension surfaces are not exercised by this reference row"] },
   { adapter: createVoltAgentAdapter({ applyOutcome, installAsset }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["framework objects and hook registration are supplied by the caller", "host extension surfaces are not exercised by this reference row"] },
+  { adapter: createAiSdkAdapter({ applyOutcome, installAsset }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["AI SDK 6 loop callbacks are supplied by the caller", "framework objects and hook registration are supplied by the caller", "session-start is the first prepareStep of one loop run", "before-tool blocking wraps each tool execute", "provider-executed tools and tools without execute are not intercepted", "after-tool is reported per step through onStepFinish", "host extension surfaces are not exercised by this reference row"] },
   { adapter: createPiAdapter({ resolveTarget: target, write }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["Pi 0.80.6+ extension registration is supplied by the caller", "agent assets have no native Pi resource kind", "commands require extension registration", "context files are static instructions", "host extension surfaces are not exercised by this reference row"] },
   { adapter: createKiroAdapter({ resolveTarget: target, write }), evidenceScope: "adapter-contract", adapterVersion, hostId: "unbound", hostVersion: "unbound", limitations: ["Kiro CLI 2.13+ hook registration is supplied by the caller", "blocking applies to pre-tool and stop hooks", "command assets have no native Kiro CLI resource kind", "context files are startup resources", "host hook processes are not exercised by this reference row"] },
 ];

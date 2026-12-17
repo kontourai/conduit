@@ -9,9 +9,10 @@ together.
 
 | Import | Exports |
 | --- | --- |
-| `@kontourai/conduit` | Core types, `createManifestHarnessAdapter`, `createInProcessHostAdapter`, the Claude Code, Codex, OpenCode, Strands, and VoltAgent profiles and factories, `bindAdapterLifecycle`, and the conformance API |
+| `@kontourai/conduit` | Core types, `createManifestHarnessAdapter`, `createInProcessHostAdapter`, the Claude Code, Codex, OpenCode, Strands, VoltAgent, and AI SDK profiles and factories, `bindAdapterLifecycle`, and the conformance API |
 | `@kontourai/conduit/pi` | `piCapabilities`, `createPiAdapter`, `createPiLifecycleHandlers`, and Pi binding types |
 | `@kontourai/conduit/kiro` | `kiroCapabilities`, `createKiroAdapter`, `evaluateKiroHook`, `UnsupportedKiroHookEventError`, and Kiro hook types |
+| `@kontourai/conduit/ai-sdk` | `aiSdkCapabilities` and `createAiSdkAdapter` (also exported from the main entrypoint), `createAiSdkLoopCallbacks`, `AiSdkToolDeniedError`, and AI SDK binding types |
 | `@kontourai/conduit/conformance/host-conformance.json` | The committed reference conformance report |
 | `@kontourai/conduit/schemas/host-conformance.schema.json` | JSON Schema for conformance reports |
 
@@ -82,6 +83,7 @@ the caller's bindings.
 | `createKiroAdapter` | `@kontourai/conduit/kiro` | `kiro` | `LocalHarnessBinding` |
 | `createStrandsAdapter` | `@kontourai/conduit` | `strands` | `FrameworkBridge` |
 | `createVoltAgentAdapter` | `@kontourai/conduit` | `voltagent` | `FrameworkBridge` |
+| `createAiSdkAdapter` | `@kontourai/conduit` or `@kontourai/conduit/ai-sdk` | `ai-sdk` | `FrameworkBridge` |
 
 `LocalHarnessBinding` is `{ resolveTarget, write }`. `FrameworkBridge` is
 `{ installAsset?, applyOutcome }`.
@@ -90,8 +92,9 @@ the caller's bindings.
 
 Each profile is exported as a frozen `HostCapabilities` constant:
 `claudeCodeCapabilities`, `codexCapabilities`, `openCodeCapabilities`,
-`strandsCapabilities`, and `voltAgentCapabilities` from the main entrypoint,
-`piCapabilities` from `/pi`, and `kiroCapabilities` from `/kiro`.
+`strandsCapabilities`, `voltAgentCapabilities`, and `aiSdkCapabilities` from
+the main entrypoint, `piCapabilities` from `/pi`, and `kiroCapabilities` from
+`/kiro`. `/ai-sdk` re-exports `aiSdkCapabilities`.
 
 Lifecycle, decision, and context fidelity for every phase is listed in the
 [host conformance matrix](host-conformance.md). Install fidelity per asset kind:
@@ -105,6 +108,7 @@ Lifecycle, decision, and context fidelity for every phase is listed in the
 | kiro | native | native | native | native | unavailable | static-only |
 | strands | approximated | approximated | native | native | approximated | native |
 | voltagent | approximated | native | native | native | approximated | native |
+| ai-sdk | approximated | approximated | unavailable | native | unavailable | native |
 
 Notes recorded in the source and the committed evidence:
 
@@ -119,6 +123,17 @@ Notes recorded in the source and the committed evidence:
   at `session-start` and `before-model`.
 - **Strands** and **VoltAgent** are caller-bound. Conduit does not depend on
   either framework package.
+- **AI SDK** targets the Vercel AI SDK 6 tool loop (`generateText`,
+  `streamText`, and `ToolLoopAgent`) and is caller-bound; Conduit does not
+  depend on `ai`. The SDK has no session or hook registry, so `session-start`
+  is the first `prepareStep` of one loop run, `before-tool` is a wrapper
+  around each tool's `execute`, and `after-tool` is reported once per step by
+  `onStepFinish`; all three are `approximated`. `before-model` (`prepareStep`)
+  and `stop` (`onFinish`) are `native`. It can block at `before-tool`, except
+  for provider-executed tools and tools without `execute`, and inject context
+  at `session-start` and `before-model`. Prompt and context assets map to the
+  call's `system` or `instructions`; skills and agents need caller
+  translation; there is no hook or command surface.
 
 ## Lifecycle binding
 
@@ -214,6 +229,66 @@ Installation goes through `createKiroAdapter`, which needs explicit
 `resolveTarget` and `write` bindings. Registering the executable bridge in a
 Kiro custom-agent configuration is the application's job.
 
+## AI SDK entrypoint
+
+### createAiSdkLoopCallbacks
+
+```ts
+createAiSdkLoopCallbacks(options: AiSdkLoopBindingOptions): AiSdkLoopCallbacks
+```
+
+`AiSdkLoopBindingOptions` is `{ adapter, sessionId, system, evaluate(event) }`.
+`sessionId` is the host's session identity for the run. `system` is the base
+system prompt the same AI SDK call uses, or `undefined` when it has none; it is
+required because `prepareStep` sets each step's `system`. Each callback builds
+a `LifecycleEvent` with `context: { hostEvent }`, runs `evaluate`, and projects
+the result through the adapter, as the Pi handlers do.
+
+The parameter types are structural: they name only the fields Conduit reads,
+so the callbacks type-check against `ai` 6 and 7 without a dependency on it.
+Create one set of callbacks per `generateText`, `streamText`, or
+`ToolLoopAgent` run; for a `ToolLoopAgent`, which takes them in its
+constructor, construct the agent per run.
+
+| Callback | Pass as | Phase | Behavior |
+| --- | --- | --- | --- |
+| `prepareStep` | `prepareStep` | `session-start` on the first call, then `before-model` on every call | Returns `{ system }`: the base `system`, the session-start `modelContext`, and this step's `modelContext`, joined by blank lines. With none of them it returns `system: []`, which both `ai` 6 and 7 treat as no system message |
+| `wrapTools(tools)` | `tools` | `before-tool` | Returns a copy of `tools` in which each tool with an `execute` evaluates first. A projected `deny` throws `AiSdkToolDeniedError` before the original `execute` runs; the SDK records a `tool-error` and shows the reason to the model. Tools without `execute` are returned unchanged |
+| `onStepFinish` | `onStepFinish` (`onStepEnd` in `ai` 7) | `after-tool` | Evaluates each `tool-result` and `tool-error` part of the step, in order, skipping calls denied by `wrapTools`, which never ran |
+| `onFinish` | `onFinish` (`onEnd` in `ai` 7) | `stop` | Evaluates once with the SDK's finish event |
+
+The `before-tool` host event is `{ toolName, toolCallId, input, options }`,
+where `options` is what the SDK passed to `execute`. The `after-tool` host
+event is the step's content part, and the `before-model` and `session-start`
+host event is the argument the SDK passed to `prepareStep`.
+
+Each step's `system` is rebuilt rather than appended to, so context does not
+accumulate when `ai` 7 carries a `system` override forward to later steps. An
+application with its own `prepareStep` must call this one and merge the
+results. A wrapped `execute` that is an async generator function stays one,
+so preliminary results still stream; any other `execute` that returns an async
+iterable resolves to its last value, the value the SDK records as the final
+result.
+
+`AiSdkToolDeniedError` has `code` `"AI_SDK_TOOL_DENIED"`, and `toolName`,
+`toolCallId`, and `reason` properties. Its message is the reason, or
+`Tool use denied`.
+
+An error from `evaluate` or the adapter propagates. In `prepareStep` it fails
+the call, and in a wrapped `execute` it becomes a `tool-error` without running
+the tool. `ai` 6's `generateText` and `streamText` ignore errors thrown from
+`onStepFinish` and `onFinish`, so a failing `after-tool` or `stop` evaluation
+does not fail the run.
+
+`stopWhen` is not used. The SDK consults it only when the loop would otherwise
+continue, and it can only end the loop early, so it neither observes every stop
+nor expresses a `stop` deny. Setting `prepareStep` does not change the call's
+`stopWhen`, which defaults to one step for `generateText` and `streamText`.
+
+`needsApproval` is not used either: it pauses the loop for an external approval
+response and, in `ai` 6, carries no reason. Approval flows stay in the
+application.
+
 ## Conformance API
 
 | Export | Purpose |
@@ -254,7 +329,7 @@ These npm scripts run in a checkout of this repository.
 | --- | --- |
 | `npm run build` | Remove `dist/` and compile with `tsc` |
 | `npm run typecheck` | Type-check without emitting |
-| `npm test` | Build, then run the compiled tests. It fails if fewer than 3 test files are found. |
+| `npm test` | Build, then run the compiled tests. It fails if fewer than 4 test files are found. |
 | `npm run conformance:generate` | Build, then rewrite `conformance/host-conformance.json` and `docs/host-conformance.md` from the shipped profiles |
 | `npm run conformance:check` | Build, then fail if either generated artifact is stale |
 | `npm run verify` | Typecheck, test, conformance check, and `npm pack --dry-run` |

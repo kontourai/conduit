@@ -17,15 +17,16 @@ npm install @kontourai/conduit
 
 The package has no runtime dependencies. It does not depend on any host or
 framework package, so installing it does not pull in Claude Code, Codex, Pi,
-Kiro, Strands, or VoltAgent.
+Kiro, Strands, VoltAgent, or the AI SDK.
 
-Three entrypoints are exported:
+Four entrypoints are exported:
 
 | Import | Contents |
 | --- | --- |
-| `@kontourai/conduit` | Core contracts, both adapter shapes, the Claude Code, Codex, OpenCode, Strands, and VoltAgent profiles, lifecycle binding, and conformance evidence |
+| `@kontourai/conduit` | Core contracts, both adapter shapes, the Claude Code, Codex, OpenCode, Strands, VoltAgent, and AI SDK profiles, lifecycle binding, and conformance evidence |
 | `@kontourai/conduit/pi` | The Pi profile and Pi extension lifecycle handlers |
 | `@kontourai/conduit/kiro` | The Kiro CLI profile and the Kiro hook evaluator |
+| `@kontourai/conduit/ai-sdk` | The AI SDK profile and AI SDK tool-loop callbacks |
 
 The package also exports the committed reference evidence
 (`@kontourai/conduit/conformance/host-conformance.json`) and its JSON Schema
@@ -123,8 +124,9 @@ const dispose = bindAdapterLifecycle({
 
 `bindAdapterLifecycle` registers one handler per phase the host supports and
 returns a function that removes them. [Framework lifecycle
-bindings](framework-bindings.md) covers this pattern in more detail. Pi and Kiro
-have their own helpers, described in the [Reference](reference.md#pi-entrypoint).
+bindings](framework-bindings.md) covers this pattern in more detail. Pi, Kiro,
+and the AI SDK have their own helpers, described in the
+[Reference](reference.md#pi-entrypoint).
 
 ## Record evidence for your binding
 

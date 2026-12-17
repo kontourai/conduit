@@ -51,11 +51,14 @@ Native capabilities and passing probes do not produce limitations.
 ## Shipped host profiles
 
 Conduit includes `createClaudeCodeAdapter`, `createCodexAdapter`, and
-`createOpenCodeAdapter` for local harnesses, plus `createStrandsAdapter` and
-`createVoltAgentAdapter` for in-process frameworks. The optional
-`@kontourai/conduit/pi` entrypoint adds Pi 0.80.6+ extension lifecycle binding.
+`createOpenCodeAdapter` for local harnesses, plus `createStrandsAdapter`,
+`createVoltAgentAdapter`, and `createAiSdkAdapter` for in-process frameworks.
+The optional `@kontourai/conduit/pi` entrypoint adds Pi 0.80.6+ extension lifecycle binding.
 The optional `@kontourai/conduit/kiro` entrypoint maps Kiro CLI 2.13+ custom
 agent hooks without making Kiro a package dependency.
+The optional `@kontourai/conduit/ai-sdk` entrypoint turns an adapter and an
+application evaluator into Vercel AI SDK 6 tool-loop callbacks without making
+`ai` a package dependency.
 Local adapters require
 explicit `resolveTarget` and `write` bindings. Framework adapters require an
 explicit `applyOutcome` bridge and optionally accept `installAsset`.
@@ -80,8 +83,8 @@ const embedded = createStrandsAdapter({
 Capability values distinguish `native`, `approximated`, `observational`,
 `static-only`, and `unavailable`. The Codex profile claims `before-tool`
 blocking and context injection through Codex hooks; every other Codex phase is
-observational or unavailable. Strands and VoltAgent remain caller-bound because
-Conduit does not depend on their runtime packages.
+observational or unavailable. Strands, VoltAgent, and the AI SDK remain
+caller-bound because Conduit does not depend on their runtime packages.
 
 Every lifecycle phase has separate `decision` and `contextInjection` fidelity.
 This prevents a host with native pre-tool denial, for example, from appearing
@@ -158,6 +161,40 @@ Kiro CLI context files are startup resources, command assets have no native
 resource kind, and blocking is enforceable by the documented hook protocol at
 pre-tool and stop. The generated evidence records these limitations rather than
 generalizing from Kiro IDE hooks or another host.
+
+AI SDK consumers pass the callbacks returned by `createAiSdkLoopCallbacks()`
+to one `generateText`, `streamText`, or `ToolLoopAgent` run. `prepareStep`
+evaluates session start on its first call and the model step on every call,
+and returns the step's `system` with any projected context. `wrapTools()`
+evaluates each tool call before its `execute` and refuses a denied call with
+the evaluator's reason. `onStepFinish` and `onFinish` report tool results and
+completion. The AI SDK has no session or hook registry, so session start,
+before-tool, and after-tool are recorded as `approximated`.
+
+```ts
+import { stepCountIs, generateText } from "ai";
+import {
+  createAiSdkAdapter,
+  createAiSdkLoopCallbacks,
+} from "@kontourai/conduit/ai-sdk";
+
+const conduit = createAiSdkLoopCallbacks({
+  adapter: createAiSdkAdapter({ applyOutcome: (_event, outcome) => outcome }),
+  sessionId,
+  system,
+  evaluate: event => applicationPolicy.evaluate(event),
+});
+const result = await generateText({
+  model,
+  system,
+  prompt,
+  tools: conduit.wrapTools(tools),
+  stopWhen: stepCountIs(10),
+  prepareStep: conduit.prepareStep,
+  onStepFinish: conduit.onStepFinish,
+  onFinish: conduit.onFinish,
+});
+```
 
 ## Executable support evidence
 
